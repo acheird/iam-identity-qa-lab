@@ -184,9 +184,10 @@ subsequent step, not assumed here.
   CSV as always, also touched an unrelated `Terminated` employee
   already present in the file and surfaced two separate defects —
   BUG-002 and BUG-003. Those are independent findings, not part of
-  TC-008's own pass/fail — see the defect files for detail, and the
-  planned new test case covering Mover behavior for terminated
-  employees specifically.)
+  TC-008's own pass/fail — see the defect files for detail. BUG-002
+  was verified by a targeted retest plus regression of TC-010 to
+  TC-012; no dedicated test case for the Mover's handling of
+  Terminated employees has been written.)
 
 ---
 
