@@ -297,7 +297,7 @@ HR = Terminated
        └── POST /users/{id}/logout                   (REQ-012 — confirmed)
                                                        │
                                                        ▼
-                                     Existing sessions immediately
+                                     Existing sessions then
                                      fail introspection
 ```
 
@@ -374,13 +374,11 @@ required variables without exposing real values.
 - **Test identities are not part of the exported configuration.**
   `realm-export.json` captures the reproducible IAM configuration
   (realm, groups, roles, clients) via Keycloak's partial export, which
-  does not include users. The four test identities (Maria, Nikos,
-  Giorgos, Eleni) are created manually for verification purposes and
-  are not treated as persistent infrastructure — no credentials or
-  test-user data are stored in the repository. On a fresh environment,
-  test identities are recreated manually as needed. Whether to
-  provision them programmatically is a decision deferred to the
-  automation phase, not solved here.
+  does not include users. The test identities are created by
+  `provision-users.ps1` from `data/employees.csv`. Passwords and the
+  `it-admin` role are set manually in the Admin Console (see Local
+  Setup in the README), and no credentials or test-user data are
+  stored in the repository.
 
 - **CSV as the HR source** is a deliberate simplification for lab
   scope. It has no producer authentication, no integrity check, no
