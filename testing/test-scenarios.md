@@ -88,3 +88,19 @@ Each scenario is tagged with its primary requirement.
   permissions it holds today, and documents `manage-users`'
   coarse-grained residual risk per ADR-0005 — it does not assert that
   today's specific role names are themselves the requirement.)
+
+## Token Behaviour After Role and Account Changes (REQ-009, REQ-010–REQ-012)
+
+- **TS-24** — Adding a role to a user is reflected, without a new
+  login, when an already-issued access token is presented to
+  `acme-api`.
+- **TS-25** — Removing a role from a user is reflected, without a new
+  login, when an already-issued access token is presented to
+  `acme-api`.
+- **TS-26** — Disabling an account, with no other action, causes the
+  already-issued access token to be rejected, the refresh token to be
+  refused, and a new login to be refused.
+- **TS-27** — Signing out all of a user's sessions, with the account
+  left enabled, causes the already-issued access token to be rejected
+  and the refresh token to be refused, but does not prevent a new
+  login.

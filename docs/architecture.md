@@ -310,6 +310,32 @@ Requirement → Test → Failure → Defect → Fix → Regression cycle, which
 is a stronger demonstration of QA process than a lab that "just
 worked" on the first try.
 
+### Follow-up checks, 30 November 2026
+
+Further manual checks with a throwaway user (`lab-e900`, created in the
+Admin Console), recorded as TC-028 to TC-031. They describe how this
+lab behaves, with `acme-api` introspecting the token on every call.
+
+| Action on the user | Already-issued access token | Refresh token | New login |
+|--------------------|-----------------------------|---------------|-----------|
+| Role added | `200` on the next call (was `403`) | — | — |
+| Role removed | `403` on the next call (was `200`) | — | — |
+| Account disabled, nothing else | `401` | `400`, `User disabled` | `400`, `Account disabled` |
+| All sessions signed out, account enabled | `401` | `400`, `Session not active` | `200` |
+
+Two consequences. Disabling the account is what blocks new logins;
+signing out sessions does not, so a Leaver that only logs out would
+leave the account usable. And REQ-012 warns that disabling alone may
+not be sufficient; in these checks it was sufficient for all three
+behaviours. The Leaver still performs the logout, as a second,
+independent control.
+
+Not tested: whether an old token works again after the account is
+re-enabled, whether sessions remain listed after a disable, and the
+behaviour of an API that validates the JWT locally instead of calling
+introspection. Each result is from a single run, except the role-added
+case, which was run twice.
+
 ## 11. Authorization Mapping
 
 See the table in Section 7. Each protected endpoint's required
