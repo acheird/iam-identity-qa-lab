@@ -41,7 +41,7 @@ along the way.
         of department)
   - [x] `/api/it/admin` — REQ-016 (group AND role together)
 - [x] Test strategy ([`testing/test-strategy.md`](testing/test-strategy.md))
-- [x] Test scenarios and manual test cases — 27 test cases,
+- [x] Test scenarios and manual test cases — 31 test cases,
       fully executed ([`testing/test-cases.md`](testing/test-cases.md))
 - [x] Defect reports — 4 defects found during execution, all
       fixed, retested, and closed with regression evidence
@@ -124,7 +124,7 @@ acme-api/                # Spring Boot protected resource
 testing/
 ├── test-strategy.md
 ├── test-scenarios.md
-├── test-cases.md        # 27 test cases, fully executed
+├── test-cases.md        # 31 test cases, fully executed
 └── defects/              # BUG-001 through BUG-004
 postman/
 └── iam-qa-lab.postman_collection.json
