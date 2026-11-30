@@ -592,3 +592,131 @@ sequence is: TC-015 (steps 1–2) → TC-013 → TC-014 → TC-015 (step 4)
   plus the Keycloak-native `default-roles-acme` (unrelated to this
   project's authorization model). No broader permission present.
 - **Status:** PASS
+
+
+---
+
+### TC-028 — Role added after login is visible to the already-issued token
+
+- **Scenario:** TS-24
+- **Requirement:** REQ-009
+- **Preconditions:** `lab-e900` exists and is enabled. It was created
+  manually in the Admin Console, not provisioned from the CSV. It holds
+  `default-roles-acme` and does **not** hold `manager`. `acme-api` is
+  running on `localhost:8081`.
+- **Test Data:** `lab-e900`'s own login credentials (not recorded
+  here); endpoint `/api/manager/dashboard`, which checks the
+  `manager` realm role only.
+- **Steps:**
+  1. Log in via Postman (`grant_type=password`, `client_id=acme-web`,
+     `scope=openid`) and keep the `access_token` as token A.
+  2. `GET /api/manager/dashboard` with token A.
+  3. In the Admin Console, assign the realm role `manager` to
+     `lab-e900`. Do not log in again.
+  4. `GET /api/manager/dashboard` with the same token A, within the
+     token's 300 s lifetime.
+  5. Log in again to obtain token B and call the endpoint with it.
+- **Expected Result:** Step 2 returns `403`. Step 4 returns `200`
+  with the same token A. Step 5 returns `200`.
+- **Actual Result:** Step 2: `403`. Step 4: `200`, with the same
+  token and no new login. Step 5: `200`. The sequence was run twice,
+  the second time from a clean state (role removed again), with the
+  same results. Executed 30 November 2026.
+- **Status:** PASS
+- **Note:** This describes how this lab behaves, because `acme-api`
+  asks Keycloak (token introspection) on every call. It is not a
+  statement about APIs that validate the JWT locally. The user did not
+  hold the `employee` role in these runs; the endpoint does not check
+  it.
+
+---
+
+### TC-029 — Role removed after login is visible to the already-issued token
+
+- **Scenario:** TS-25
+- **Requirement:** REQ-009, REQ-011
+- **Preconditions:** `lab-e900` is enabled and holds `manager` and
+  `default-roles-acme` (no `employee`). `acme-api` is running.
+- **Test Data:** `lab-e900`'s own login credentials (not recorded
+  here); endpoint `/api/manager/dashboard`.
+- **Steps:**
+  1. Log in via Postman and keep the `access_token` as token A.
+  2. `GET /api/manager/dashboard` with token A.
+  3. In the Admin Console, remove the realm role `manager` from
+     `lab-e900`. Do not log in again.
+  4. `GET /api/manager/dashboard` with the same token A, within the
+     token's 300 s lifetime.
+- **Expected Result:** Step 2 returns `200`. Step 4 returns `403`.
+- **Actual Result:** Step 2: `200`. Step 4: `403` with the same token
+  and no new login. Run once, 30 November 2026.
+- **Status:** PASS
+- **Note:** `403`, not `401`: the token is still accepted as a valid
+  token, but the user no longer holds the role. Same scope limits as
+  TC-028.
+
+---
+
+### TC-030 — Disabling an account alone invalidates access token, refresh token and new login
+
+- **Scenario:** TS-26
+- **Requirement:** REQ-010, REQ-012
+- **Preconditions:** `lab-e900` is enabled and holds `manager` and
+  `default-roles-acme`. `acme-api` is running.
+- **Test Data:** `lab-e900`'s own login credentials (not recorded
+  here).
+- **Steps:**
+  1. Log in via Postman. Keep the `access_token` (token A) and the
+     `refresh_token`.
+  2. `GET /api/manager/dashboard` with token A.
+  3. In the Admin Console, disable `lab-e900` (Enabled: Off). No
+     logout, no role changes.
+  4. `GET /api/manager/dashboard` with token A.
+  5. Request a new access token with `grant_type=refresh_token`,
+     `client_id=acme-web` and the refresh token from step 1.
+  6. Log in again with the password.
+- **Expected Result:** Step 2 returns `200`. Step 4 returns `401`.
+  Steps 5 and 6 return `400`.
+- **Actual Result:** Step 2: `200`. Step 4: `401`. Step 5: `400`,
+  `invalid_grant`, `"User disabled"`. Step 6: `400`, `invalid_grant`,
+  `"Account disabled"`. Executed 30 November 2026; the account was
+  re-enabled afterwards.
+- **Status:** PASS
+- **Note:** REQ-012 says disabling must not be treated as sufficient on
+  its own. In these three checks, disabling alone was sufficient. This
+  does not change the requirement: the Leaver still performs a logout
+  (architecture.md, Section 10). Not tested: whether sessions are still
+  listed after a disable, and whether old tokens work again after the
+  account is re-enabled.
+
+---
+
+### TC-031 — Signing out all sessions alone invalidates tokens but not new logins
+
+- **Scenario:** TS-27
+- **Requirement:** REQ-012
+- **Preconditions:** `lab-e900` is enabled and holds `employee`,
+  `manager` and `default-roles-acme`. Older sessions from earlier
+  tests were present (number not recorded). `acme-api` is running.
+- **Test Data:** `lab-e900`'s own login credentials (not recorded
+  here).
+- **Steps:**
+  1. Log in via Postman. Keep the `access_token` (token A) and the
+     `refresh_token`.
+  2. `GET /api/manager/dashboard` with token A.
+  3. In the Admin Console: `lab-e900` → Sessions → sign out all
+     sessions. The account stays enabled.
+  4. `GET /api/manager/dashboard` with token A.
+  5. Request a new access token with `grant_type=refresh_token` and
+     the refresh token from step 1.
+  6. Log in again with the password.
+- **Expected Result:** Step 2 returns `200`. Step 4 returns `401`.
+  Step 5 returns `400`. Step 6 returns `200`.
+- **Actual Result:** Step 2: `200`. Step 4: `401`. Step 5: `400`,
+  `invalid_grant`, `"Session not active"`. Step 6: `200`. Executed
+  30 November 2026.
+- **Status:** PASS
+- **Note:** The sign-out was done from the Admin Console, not through
+  `POST /users/{id}/logout` as `deprovision-users.ps1` does. The effect
+  on the session is expected to be equivalent but was not verified as
+  identical. A Leaver that only logs out, without disabling, would
+  leave the account able to log in again.
