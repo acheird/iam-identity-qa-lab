@@ -5,6 +5,9 @@
 # roles. Mover/reconciliation logic (ensuring an already-existing
 # identity still matches the CSV) is not implemented here — that is
 # update-users.ps1's job.
+# It only acts on Active employees: a Terminated employee is skipped
+# (BUG-005 fix); see architecture.md Section 8, "Status-scoped
+# responsibility".
 
 . "$PSScriptRoot\KeycloakAuth.ps1"
 . "$PSScriptRoot\KeycloakUsers.ps1"
@@ -19,6 +22,13 @@ $tokenResponse = Get-KeycloakToken
 $accessToken = $tokenResponse.access_token
 
 foreach ($employee in $employees) {
+    # BUG-005: the Joiner only provisions Active employees. Terminated
+    # employees are handled exclusively by the Leaver.
+    if ($employee.Status -eq "Terminated") {
+        Write-Host "  $($employee.EmployeeID): skipped - employee is Terminated" -ForegroundColor Yellow
+        continue
+    }
+
     # Username is a human-readable login identifier only. It is NOT
     # the uniqueness anchor - EmployeeID is (REQ-002). See
     # Get-KeycloakUserByEmployeeId in KeycloakUsers.ps1.

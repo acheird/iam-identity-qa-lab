@@ -104,3 +104,11 @@ Each scenario is tagged with its primary requirement.
   left enabled, causes the already-issued access token to be rejected
   and the refresh token to be refused, but does not prevent a new
   login.
+
+## Status-Scoped Responsibility (REQ-007, REQ-008, REQ-011)
+
+- **TS-28** — The Joiner does not create an identity for a `Terminated`
+  employee, and still creates identities for `Active` employees.
+- **TS-29** — The Mover does not reconcile a `Terminated` employee.
+- **TS-30** — The Leaver reports, without error, an employee who is
+  `Terminated` in the CSV but has no identity in Keycloak.
