@@ -41,10 +41,10 @@ along the way.
         of department)
   - [x] `/api/it/admin` — REQ-016 (group AND role together)
 - [x] Test strategy ([`testing/test-strategy.md`](testing/test-strategy.md))
-- [x] Test scenarios and manual test cases — 31 test cases,
+- [x] Test scenarios and manual test cases — 34 test cases,
       fully executed ([`testing/test-cases.md`](testing/test-cases.md))
-- [x] Defect reports — 5 defects found during execution; 4 fixed,
-      retested, and closed with regression evidence, 1 open (BUG-005)
+- [x] Defect reports — 5 defects found during execution, all fixed,
+      retested, and closed with regression evidence
       ([`testing/defects/`](testing/defects/)):
   - BUG-001 — username collision on duplicate first names (fixed
     per [ADR-0007](docs/decisions/0007-username-generation-strategy.md))
@@ -55,8 +55,8 @@ along the way.
     the `employee` role was actually missing
   - BUG-004 — Joiner log showed a computed, not actual, username for
     already-existing employees
-  - BUG-005 — Joiner creates identities for Terminated employees
-    (open; found by an end-to-end re-run from an empty state)
+  - BUG-005 — Joiner created identities for Terminated employees
+    (fixed; found by an end-to-end re-run from an empty state)
 - [x] Regression testing — re-executed after each fix, alongside the
       initial full run
 - [x] API testing — Postman collection covering authentication and
@@ -97,9 +97,7 @@ manual, because the repository never stores real credentials.
    the identities from `data/employees.csv`. Usernames follow ADR-0007
    (`FirstName-EmployeeID`, e.g. `nikos-e002`). Run the scripts from the
    repository root, because they read `.env` by relative path. The
-   Joiner currently also creates the two `Terminated` employees (see
-   Known issues, BUG-005); `.\scripts\deprovision-users.ps1` then
-   processes them.
+   Joiner skips `Terminated` employees (`E004`, `E008`).
 5. **Manual:** set a password in the Admin Console (Users -> user ->
    Credentials, Temporary: Off) for at least `maria-e001`, `nikos-e002`
    and `giorgos-e003`: these are the users the automated tests and the
@@ -134,19 +132,19 @@ Verified on 3 December 2026, from a fresh clone and an empty Keycloak
 container, following steps 1-8: the 11 automated tests passed, the
 Postman collection ran with all 22 of its tests passing (with the same
 header change as committed), and the Mover and Leaver scripts ran as
-expected. The same run found BUG-005. The 31 manual test cases were
-not re-run.
+expected. The same run found BUG-005, which was then fixed and
+retested (TC-032 to TC-034); that retest ran in the same environment,
+not in a second run from an empty state. TC-001 to TC-031 were not
+re-run.
 
-## Known issues and limitations
+## Known limitations
 
-- **BUG-005 (open):** `provision-users.ps1` also creates identities for
-  `Terminated` employees, although the design limits the Joiner to
-  `Active` records. See [`testing/defects/BUG-005.md`](testing/defects/BUG-005.md).
-  The Leaver processes these accounts afterwards.
-- There are no dedicated test cases yet for the Joiner or the Mover on
-  rows that are already `Terminated`.
 - CI is not included: the tests need a running Keycloak with manual
   setup steps (see Local Setup).
+- The Joiner and the Mover treat any `Status` other than `Terminated`
+  as `Active`, including a misspelling (see BUG-005, Fix Design).
+- The Joiner creates accounts without passwords; setting them is a
+  manual step.
 
 ## Repository structure
 
@@ -165,7 +163,7 @@ acme-api/                # Spring Boot protected resource
 testing/
 ├── test-strategy.md
 ├── test-scenarios.md
-├── test-cases.md        # 31 test cases, fully executed
+├── test-cases.md        # 34 test cases, fully executed
 └── defects/              # BUG-001 through BUG-005
 postman/
 └── iam-qa-lab.postman_collection.json
