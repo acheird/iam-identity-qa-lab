@@ -721,3 +721,62 @@ sequence is: TC-015 (steps 1–2) → TC-013 → TC-014 → TC-015 (step 4)
   on the session is expected to be equivalent but was not verified as
   identical. A Leaver that only logs out, without disabling, would
   leave the account able to log in again.
+
+### TC-032 — Joiner skips Terminated employees and still creates Active ones
+
+- **Scenario:** TS-28
+- **Requirement:** REQ-007. Related: REQ-011. Regression test for
+  BUG-005.
+- **Preconditions:** Fresh Keycloak container with the `acme` realm
+  imported. `maria-e001`, `nikos-e002`, `giorgos-e003`, `alex-e005`,
+  `test-e006` and `test-e007` exist. `eleni-e004` and `leaver-e008`
+  had been created by the Joiner before the fix and were deleted for
+  this test. `data/employees.csv` is unchanged: `E004` and `E008` are
+  `Terminated`.
+- **Test Data:** `data/employees.csv`.
+- **Steps:**
+  1. Run `.\scripts\provision-users.ps1`.
+  2. In the Admin Console (realm `acme` → Users), check whether
+     `eleni-e004` or `leaver-e008` exist.
+  3. Delete `alex-e005`. Run `.\scripts\provision-users.ps1` again.
+- **Expected Result:** Step 1: `E004` and `E008` are reported as
+  skipped, the other employees as found in Keycloak. Step 2: neither
+  `Terminated` identity exists. Step 3: `E005` is created with
+  `department-sales` and the `employee` role; the other `Active`
+  employees are found; `E004` and `E008` are skipped.
+- **Actual Result:** Step 1: `E004: skipped - employee is Terminated`,
+  same for `E008`; the six `Active` employees `FOUND in Keycloak`.
+  Step 2: neither identity exists. Step 3: `E005 (alex-e005): NOT FOUND
+  - creating...`, `CREATED`, `added to department-sales`, `role(s)
+  assigned (employee)`; the other `Active` employees found; `E004` and
+  `E008` skipped. Executed 3 December 2026, after the fix (9efa3c2).
+- **Status:** PASS
+- **Note:** Only the `Status` value `Terminated` is tested. Any other
+  value, including a misspelling, is treated as `Active` (see
+  BUG-005, Fix Design). The behaviour before the fix is recorded in
+  BUG-005.
+
+### TC-033 — Mover skips Terminated employees (fresh environment)
+
+- **Scenario:** TS-29
+- **Requirement:** REQ-008, REQ-009, REQ-011. Related: BUG-002.
+- **Preconditions:** Fresh Keycloak container. The Joiner (before the
+  BUG-005 fix) had just created all eight employees, so `E004` and
+  `E008` existed with `department-sales` and the `employee` role. The
+  Leaver had not yet run.
+- **Test Data:** `data/employees.csv`, no change.
+- **Steps:**
+  1. Run `.\scripts\update-users.ps1`.
+- **Expected Result:** For the six `Active` employees, department and
+  role are reported as already correct. `E004` and `E008` are
+  reported as skipped.
+- **Actual Result:** The six `Active` employees: `department already
+  correct` and `role already correct`. `E004: skipped - employee is
+  Terminated`, same for `E008`. Executed 3 December 2026.
+- **Status:** PASS
+- **Note:** Run as part of the end-to-end re-run, not as a separately
+  planned execution. The result is judged from the script output; the
+  Keycloak state of `E004` and `E008` was not inspected in the Admin
+  Console afterwards. Because they already held their department and
+  role, the `skipped` line is what shows the Mover did not process
+  them. The same behaviour was verified earlier by the BUG-002 retest.
