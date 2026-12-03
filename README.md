@@ -43,8 +43,8 @@ along the way.
 - [x] Test strategy ([`testing/test-strategy.md`](testing/test-strategy.md))
 - [x] Test scenarios and manual test cases — 31 test cases,
       fully executed ([`testing/test-cases.md`](testing/test-cases.md))
-- [x] Defect reports — 4 defects found during execution, all
-      fixed, retested, and closed with regression evidence
+- [x] Defect reports — 5 defects found during execution; 4 fixed,
+      retested, and closed with regression evidence, 1 open (BUG-005)
       ([`testing/defects/`](testing/defects/)):
   - BUG-001 — username collision on duplicate first names (fixed
     per [ADR-0007](docs/decisions/0007-username-generation-strategy.md))
@@ -55,6 +55,8 @@ along the way.
     the `employee` role was actually missing
   - BUG-004 — Joiner log showed a computed, not actual, username for
     already-existing employees
+  - BUG-005 — Joiner creates identities for Terminated employees
+    (open; found by an end-to-end re-run from an empty state)
 - [x] Regression testing — re-executed after each fix, alongside the
       initial full run
 - [x] API testing — Postman collection covering authentication and
@@ -64,7 +66,6 @@ along the way.
       session/token validity (REQ-012), the same API-testable
       subset as the Postman collection
       ([`automation/`](automation/))
-- [ ] CI (GitHub Actions)
 
 ## Prerequisites
 
@@ -76,36 +77,76 @@ PowerShell 7.7.0, Temurin JDK 21.0.12 and Maven 3.9.16 on Windows 11.
 Most steps are automated from committed artifacts. Four are deliberately
 manual, because the repository never stores real credentials.
 
-1. `Copy-Item .env.example .env` and set `KC_ADMIN_PASSWORD` to any
-   local value.
+1. `Copy-Item .env.example .env`, then open `.env` and set
+   `KC_ADMIN_PASSWORD` to any local value of your choice (no spaces or
+   quotes). The admin username stays `admin`. Keycloak creates the admin
+   account from these values on its first start, so set the password
+   before step 2.
 2. `docker compose up -d` starts Keycloak 26.7.3 and imports the `acme`
    realm from `keycloak/realm-export.json` (groups, roles, clients, the
    `audience-acme-api` scope, the `employeeId` User Profile declaration
    and the provisioner's role assignments). Client secrets are masked in
-   the export, so Keycloak generates new ones.
+   the export, so Keycloak generates new ones. Keycloak needs about a
+   minute to start; then open http://localhost:8080 and log in to the
+   Admin Console as `admin` with the password from step 1. Use the
+   realm selector at the top left to switch to `acme`.
 3. **Manual:** Admin Console (http://localhost:8080) -> Clients ->
    `acme-provisioner` -> Credentials. Copy the secret into `.env` as
    `KEYCLOAK_CLIENT_SECRET`.
 4. From the repository root: `.\scripts\provision-users.ps1`. It creates
    the identities from `data/employees.csv`. Usernames follow ADR-0007
-   (`FirstName-EmployeeID`, e.g. `nikos-e002`).
-5. **Manual:** for each created user, set a password in the Admin Console
-   (Users -> user -> Credentials, Temporary: Off).
+   (`FirstName-EmployeeID`, e.g. `nikos-e002`). Run the scripts from the
+   repository root, because they read `.env` by relative path. The
+   Joiner currently also creates the two `Terminated` employees (see
+   Known issues, BUG-005); `.\scripts\deprovision-users.ps1` then
+   processes them.
+5. **Manual:** set a password in the Admin Console (Users -> user ->
+   Credentials, Temporary: Off) for at least `maria-e001`, `nikos-e002`
+   and `giorgos-e003`: these are the users the automated tests and the
+   Postman collection log in as. The Joiner creates accounts without
+   passwords.
 6. **Manual:** assign the realm role `it-admin` to `nikos-e002`
    (Users -> Role mapping). It is never granted automatically (REQ-006),
    and TC-023 depends on it.
 7. **Manual:** copy the `acme-api` secret (Clients -> `acme-api` ->
-   Credentials) into the `ACME_API_CLIENT_SECRET` environment variable,
-   then `cd acme-api && mvn spring-boot:run` (port 8081).
+   Credentials) into the `ACME_API_CLIENT_SECRET` environment variable
+   of the PowerShell window that will run the API. The variable exists
+   only in that window. To avoid typing the secret in clear text:
+
+   ```powershell
+   $s = Read-Host "acme-api secret" -AsSecureString
+   $env:ACME_API_CLIENT_SECRET = [System.Net.NetworkCredential]::new('', $s).Password
+   ```
+
+   Then `cd acme-api && mvn spring-boot:run` (port 8081). If port 8081
+   is already in use, an earlier instance is still running (with an
+   old secret); stop it first.
 8. Postman: import `postman/iam-qa-lab.postman_collection.json` and fill
-   the `REPLACE_ME` passwords. Automated tests: set `NIKOS_PASSWORD`,
-   `GIORGOS_PASSWORD` and `MARIA_PASSWORD`, then
+   the `REPLACE_ME` passwords in the three `Login - ...` requests. The
+   `Whoami - Invalid Token` request sends its deliberately invalid
+   header through the variable `invalid_auth_header`, which is left
+   undefined: recent Postman versions block the import of a literal
+   fake token. Automated tests: set `NIKOS_PASSWORD`, `GIORGOS_PASSWORD`
+   and `MARIA_PASSWORD` in the same way, then
    `cd automation && mvn test`.
 
-Verified on 27 November 2026: importing `realm-export.json` into a clean
-Keycloak container, and the 11 automated tests against a running
-environment. The full sequence from an empty state has not been re-run end
-to end.
+Verified on 3 December 2026, from a fresh clone and an empty Keycloak
+container, following steps 1-8: the 11 automated tests passed, the
+Postman collection ran with all 22 of its tests passing (with the same
+header change as committed), and the Mover and Leaver scripts ran as
+expected. The same run found BUG-005. The 31 manual test cases were
+not re-run.
+
+## Known issues and limitations
+
+- **BUG-005 (open):** `provision-users.ps1` also creates identities for
+  `Terminated` employees, although the design limits the Joiner to
+  `Active` records. See [`testing/defects/BUG-005.md`](testing/defects/BUG-005.md).
+  The Leaver processes these accounts afterwards.
+- There are no dedicated test cases yet for the Joiner or the Mover on
+  rows that are already `Terminated`.
+- CI is not included: the tests need a running Keycloak with manual
+  setup steps (see Local Setup).
 
 ## Repository structure
 
@@ -125,7 +166,7 @@ testing/
 ├── test-strategy.md
 ├── test-scenarios.md
 ├── test-cases.md        # 31 test cases, fully executed
-└── defects/              # BUG-001 through BUG-004
+└── defects/              # BUG-001 through BUG-005
 postman/
 └── iam-qa-lab.postman_collection.json
 automation/              # Java + JUnit + REST Assured tests
