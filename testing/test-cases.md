@@ -186,8 +186,8 @@ subsequent step, not assumed here.
   BUG-002 and BUG-003. Those are independent findings, not part of
   TC-008's own pass/fail — see the defect files for detail. BUG-002
   was verified by a targeted retest plus regression of TC-010 to
-  TC-012; no dedicated test case for the Mover's handling of
-  Terminated employees has been written.)
+  TC-012; TC-033 later added a dedicated test case for the Mover's
+  handling of Terminated employees.)
 
 ---
 
@@ -780,3 +780,24 @@ sequence is: TC-015 (steps 1–2) → TC-013 → TC-014 → TC-015 (step 4)
   Console afterwards. Because they already held their department and
   role, the `skipped` line is what shows the Mover did not process
   them. The same behaviour was verified earlier by the BUG-002 retest.
+
+### TC-034 — Leaver handles a Terminated employee that has no identity
+
+- **Scenario:** TS-30
+- **Requirement:** REQ-010, REQ-011. Related: BUG-005.
+- **Preconditions:** `eleni-e004` and `leaver-e008` do not exist in
+  Keycloak (the Joiner, after the BUG-005 fix, does not create them).
+  `data/employees.csv` is unchanged: `E004` and `E008` are
+  `Terminated`.
+- **Test Data:** `data/employees.csv`.
+- **Steps:**
+  1. Run `.\scripts\deprovision-users.ps1`.
+- **Expected Result:** The script completes without error and reports
+  that there is nothing to deprovision for `E004` and `E008`.
+- **Actual Result:** `Found 2 terminated employee record(s)`, then
+  `E004: not found in Keycloak - nothing to deprovision`, same for
+  `E008`. No error. Executed 3 December 2026.
+- **Status:** PASS
+- **Note:** This covers the Leaver together with the BUG-005 fix.
+  TC-013 to TC-016 cover the Leaver on `Terminated` employees that do
+  have an identity.
