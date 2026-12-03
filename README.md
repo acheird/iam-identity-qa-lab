@@ -43,8 +43,8 @@ along the way.
 - [x] Test strategy ([`testing/test-strategy.md`](testing/test-strategy.md))
 - [x] Test scenarios and manual test cases — 31 test cases,
       fully executed ([`testing/test-cases.md`](testing/test-cases.md))
-- [x] Defect reports — 4 defects found during execution, all
-      fixed, retested, and closed with regression evidence
+- [x] Defect reports — 5 defects found during execution; 4 fixed,
+      retested, and closed with regression evidence, 1 open (BUG-005)
       ([`testing/defects/`](testing/defects/)):
   - BUG-001 — username collision on duplicate first names (fixed
     per [ADR-0007](docs/decisions/0007-username-generation-strategy.md))
@@ -55,6 +55,8 @@ along the way.
     the `employee` role was actually missing
   - BUG-004 — Joiner log showed a computed, not actual, username for
     already-existing employees
+  - BUG-005 — Joiner creates identities for Terminated employees
+    (open; found by an end-to-end re-run from an empty state)
 - [x] Regression testing — re-executed after each fix, alongside the
       initial full run
 - [x] API testing — Postman collection covering authentication and
@@ -64,7 +66,6 @@ along the way.
       session/token validity (REQ-012), the same API-testable
       subset as the Postman collection
       ([`automation/`](automation/))
-- [ ] CI (GitHub Actions)
 
 ## Prerequisites
 
@@ -125,7 +126,7 @@ testing/
 ├── test-strategy.md
 ├── test-scenarios.md
 ├── test-cases.md        # 31 test cases, fully executed
-└── defects/              # BUG-001 through BUG-004
+└── defects/              # BUG-001 through BUG-005
 postman/
 └── iam-qa-lab.postman_collection.json
 automation/              # Java + JUnit + REST Assured tests
