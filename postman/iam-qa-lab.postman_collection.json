@@ -587,7 +587,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer not-a-real-token"
+                "value": "{{invalid_auth_header}}"
               }
             ],
             "url": {
